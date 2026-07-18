@@ -1,7 +1,12 @@
 <form class="flexcol {{cssClass}}" autocomplete="off">
     <header class="sheet-header">
         <img class="gift-image" src="{{data.img}}" data-edit="img" title="{{data.name}}"/>
-        <h1><input class="gift-name" name="name" type="text" value="{{data.name}}" placeholder="Name" /></h1>
+        <div class="flex-column">
+            <h1>
+                <input class="gift-name" name="name" type="text" value="{{data.name}}" placeholder="Name" />
+            </h1>
+            <input class="gift-type" name="system.type" type="text" value="{{data.system.type}}" placeholder="Gift Type" />   
+        </div>
     </header>
 
     <section class="sheet-body">
@@ -11,9 +16,7 @@
 
         <hr>
         <ol class="list ability-list">
-            {{log "gift sheet root" @root}}
             {{#each abilities as |ability index|}}
-            {{!-- {{log "ability" ability.name ability}} --}}
             <li class="ability list-item flexcolumn
                 {{~ifThen (gt ability.system.cooldown.remaining 0) ' on-cooldown' ''}}
                 {{~ifThen (gt ability.system.unlocked 0) ' unlocked' ' locked'}}"
