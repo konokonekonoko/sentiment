@@ -83,6 +83,7 @@ export class SentimentActiveEffect extends ActiveEffect {
             this?.object?.uuid ?? "unknown-object", {
                 async: true
         });
+        context.giftName = this?.parent?.name
 
         const templatePath =
             "systems/sentiment/templates/abilities/ability-chat.html";
