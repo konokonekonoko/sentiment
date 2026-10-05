@@ -33,6 +33,10 @@ export class Attribute {
             return attribute.system.status == AttributeStatus.LockedOut;
         });
 
+        Handlebars.registerHelper('isStatusExhausted', function (attribute) {
+            return attribute.system.status == AttributeStatus.Exhausted;
+        });
+
         Handlebars.registerHelper('isStatusWounded', function (attribute) {
             return attribute.system.status == AttributeStatus.Wounded;
         });

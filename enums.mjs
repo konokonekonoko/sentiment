@@ -2,7 +2,8 @@
 export const AttributeStatus = Object.freeze({
     Normal: 0,
     LockedOut: 1,
-    Wounded: 2
+    Wounded: 2,
+    Exhausted: 3
 });
 
 // Enum type for attribute states.
@@ -37,6 +38,7 @@ export const RollTypes = Object.freeze({
 export const AttributeStatusStrings = new Map([
     [AttributeStatus.Normal, "Normal"],
     [AttributeStatus.LockedOut, "Locked Out"],
+    [AttributeStatus.Exhausted, "Exhausted"],
     [AttributeStatus.Wounded, "Wounded"]
 ]);
 

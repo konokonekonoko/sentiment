@@ -432,7 +432,10 @@ export class Character extends Actor {
     */
     async #releaseAttributesFromLockout() {
         const lockedOutAttributes = this.getAttributes()
-            .filter((attribute) => attribute.system.status === AttributeStatus.LockedOut);
+            .filter((attribute) => [
+                AttributeStatus.LockedOut,
+                AttributeStatus.Exhausted
+            ].includes(attribute.system.status));
         if (lockedOutAttributes.length === 0) return;
         await Promise.all(
             lockedOutAttributes.map((lockedOutAttribute) =>

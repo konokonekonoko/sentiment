@@ -91,16 +91,25 @@ export default class CharacterSheet extends ActorSheet {
                 case AttributeStatus.Normal:
                     attribute.showRestoreButton = false;
                     attribute.showLockOutButton = true;
+                    attribute.showExhaustButton = true;
                     attribute.showWoundButton = true;
                     break;
                 case AttributeStatus.LockedOut:
                     attribute.showRestoreButton = true;
                     attribute.showLockOutButton = false;
+                    attribute.showExhaustButton = false;
+                    attribute.showWoundButton = true;
+                    break;
+                case AttributeStatus.Exhausted:
+                    attribute.showRestoreButton = true;
+                    attribute.showLockOutButton = false;
+                    attribute.showExhaustButton = false;
                     attribute.showWoundButton = true;
                     break;
                 case AttributeStatus.Wounded:
                     attribute.showRestoreButton = true;
                     attribute.showLockOutButton = false;
+                    attribute.showExhaustButton = false;
                     attribute.showWoundButton = false;
                     break;
             }
@@ -186,6 +195,7 @@ export default class CharacterSheet extends ActorSheet {
 
         html.find(".attribute-restore").click(this.#onAttributeRestore.bind(this));
         html.find(".attribute-lock-out").click(this.#onAttributeLockOut.bind(this));
+        html.find(".attribute-exhaust").click(this.#onAttributeExhaust.bind(this));
         html.find(".attribute-wound").click(this.#onAttributeWound.bind(this));
         html.find(".attribute-add").click(this.#onAttributeAdd.bind(this));
         html.find(".attribute-delete").click(this.#onAttributeDelete.bind(this));
@@ -271,6 +281,18 @@ export default class CharacterSheet extends ActorSheet {
         
         const attribute = this.#getItemFromListEvent(event);
         this.object.setAttributeStatus(attribute._id, AttributeStatus.LockedOut);
+    }
+
+    /**
+    * Handle event when the user exhausts out an attribute.
+    * @param event
+    * @private
+    */
+    async #onAttributeExhaust(event) {
+        event.preventDefault();
+        
+        const attribute = this.#getItemFromListEvent(event);
+        this.object.setAttributeStatus(attribute._id, AttributeStatus.Exhausted);
     }
 
     /**
