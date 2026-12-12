@@ -180,19 +180,29 @@ export default class GiftSheet extends ItemSheet {
      */
     async #onAbilityAdd(event) {
         event.preventDefault();
+        return this.abilityAdd({ name: "New Ability" });
+    }
+
+    /**
+     * Add new gift ability.
+     * @param data
+     */
+    async abilityAdd(data) {
 
         const list = this.#Abilities;
         const sortValue = list.length > 0
             ? list[list.length - 1].system.sort + ListSortValueIncrement 
             : 0;
         
-        const effectData = {
-            name: "New Ability",
-            type: "giftAbility",
-            system: {
-                sort: sortValue
-            }
-        };
+        const effectData = foundry.utils.mergeObject(
+            {
+                type: "giftAbility",
+                system: {
+                    sort: sortValue
+                }
+            },
+            data
+        );
 
         return await ActiveEffect.create(effectData, { parent: this.item });
     }
@@ -204,9 +214,16 @@ export default class GiftSheet extends ItemSheet {
      */
     #onAbilityDelete(event) {
         event.preventDefault();
+        const ability = this.#getItemFromListEvent(event);
+        return this.abilityDelete(ability);
+    }
 
-        const attribute = this.#getItemFromListEvent(event);
-        attribute.deleteDialog();
+    /**
+     * Delete a gift ability.
+     * @param ability
+     */
+    abilityDelete(ability) {
+        return ability.deleteDialog();
     }
 
     /**
@@ -216,19 +233,38 @@ export default class GiftSheet extends ItemSheet {
      */
     #onAbilityOpen(event) {
         event.preventDefault();
-
         const ability = this.#getItemFromListEvent(event);
-        ability.sheet.render(true);
+        return this.abilityOpen(ability)
     }
 
+    /**
+     * Open a gift ability.
+     * @param ability
+     */
+    abilityOpen(ability) {
+        return ability.sheet.render(true);
+    }
+
+    /**
+     * Handle event when the user uses a gift ability.
+     * @param event
+     * @private
+     */
     async #onAbilityUse(event) {
         event.preventDefault();
         const ability = this.#getItemFromListEvent(event);
+        return this.abilityUse(ability);
+    }
 
+    /**
+     * Use a gift ability.
+     * @param ability
+     */
+    async abilityUse(ability) {
         await ability.abilityToChat()
         const cooldown = ability.system.cooldown;
         if ( !(cooldown.max && cooldown.max > 0) ) return;
-        ability.update({
+        return ability.update({
             "system.cooldown.remaining": cooldown.max
         })
     }
