@@ -19,7 +19,7 @@ object.${data.function}(${data.argsLiteral});`;
         name: data.macroName,
         type: "script",
         command: command,
-        flags: { sentiment: { macroClass: data.type } },
+        flags: { sentiment: { macroClass: data.macroType } },
     });
 
     game.user.assignHotbarMacro(macro, slot);

@@ -442,7 +442,8 @@ export default class CharacterSheet extends ActorSheet {
     
         event.dataTransfer.setData("text/plain", JSON.stringify({
             ...baseData,
-            type: "GiftMacro",
+            droppedId: itemId,
+            macroType: "GiftMacro",
             uuid: item.uuid,
             macroName: item?.name,
             img: item?.img,
@@ -456,8 +457,8 @@ export default class CharacterSheet extends ActorSheet {
 
         let droppedGiftId;
         try {
-            const data = JSON.parse(event.dataTransfer.getData("gift"));
-            droppedGiftId = data.giftId;
+            const data = JSON.parse(event.dataTransfer.getData("text/plain"));
+            droppedGiftId = data.droppedId;
         } catch (err) { }
 
         if (!giftListContainerHtml || !droppedGiftId) {

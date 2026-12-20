@@ -47,7 +47,8 @@ export default class GiftSheet extends ItemSheet {
     
         event.dataTransfer.setData("text/plain", JSON.stringify({
             ...baseData,
-            type: "AbilityMacro",
+            droppedId: abilityId,
+            macroType: "AbilityMacro",
             uuid: ability.uuid,
             macroName: this.object.name + ": " + ability?.name,
             img: ability?.parent?.img,
