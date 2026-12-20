@@ -26,7 +26,7 @@ import {
     AttributeStatusStrings
 } from "./enums.mjs"
 
-import tryCreateCharacterMacro from "./macro.mjs"
+import tryCreateMacro from "./macro.mjs"
 
 
 Hooks.once("init", async function () {
@@ -86,4 +86,15 @@ Hooks.once("init", async function () {
     await loadTemplates(["systems/sentiment/templates/partials/gift-list.html"]);
 });
 
-Hooks.on("hotbarDrop", (bar, data, slot) => tryCreateCharacterMacro(data, slot));
+Hooks.on("hotbarDrop", (bar, data, slot) => tryCreateMacro(data, slot));
+
+Hooks.on("renderHotbar", (bar, html) => {
+    const root = html instanceof HTMLElement ? html : html[0]; // jquery...
+    root.querySelectorAll(".macro[data-macro-id]").forEach(slot => {
+        const macro = game.macros.get(slot.dataset.macroId);
+        const macroClass = macro?.getFlag("sentiment", "macroClass");
+        if (macroClass) {
+            slot.classList.add(`${macroClass}`);
+        }
+    });
+});

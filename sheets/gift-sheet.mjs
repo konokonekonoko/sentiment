@@ -31,25 +31,28 @@ export default class GiftSheet extends ItemSheet {
     /** @inheritdoc */
     _onDragStart(event) {
         super._onDragStart(event);
-
+    
         const draggedAbilityHtml = event.target.closest(".ability");
         if (draggedAbilityHtml === null) {
             return;
         }
-
-        const itemId = draggedAbilityHtml.dataset["itemId"];
-
-        
-        const dragData = {
-            droppedId: itemId,
-            // Data required to allow foundry to create a `toggleDocumentSheet` macro
-            // when drag-dropping AE onto hotbar.
-            // Consider making it use the ability instead in future?
-            type: "ActiveEffect",
-            uuid: draggedAbilityHtml.dataset["itemUuid"]
-            
-        };
-        event.dataTransfer.setData("text/plain", JSON.stringify(dragData));
+    
+        const abilityId = draggedAbilityHtml.dataset["itemId"];
+        const ability = this.item.getEmbeddedDocument("ActiveEffect",abilityId);
+    
+        let baseData = {};
+        try {
+            baseData = JSON.parse(event.dataTransfer.getData("text/plain") || "{}");
+        } catch (err) { }
+    
+        event.dataTransfer.setData("text/plain", JSON.stringify({
+            ...baseData,
+            type: "AbilityMacro",
+            uuid: ability.uuid,
+            macroName: this.object.name + ": " + ability?.name,
+            img: ability?.parent?.img,
+            function: "abilityUse",
+        }));
     }
 
     /** @inheritdoc */
@@ -72,6 +75,18 @@ export default class GiftSheet extends ItemSheet {
 
         const abilityDroppedUponId = event.target.closest(".ability")?.dataset["itemId"];
         this.#handleAbilityDroppedOnList(droppedAbilityId, abilityDroppedUponId, abilityListContainerHtml);
+    }
+
+
+    /**
+    * Toggle display of this sheet.
+    */
+    async toggleSheet() {
+        if (this.rendered) {
+            return await this.close();
+        } else {
+            return await this.render(true);
+        }
     }
 
     /**
@@ -261,12 +276,7 @@ export default class GiftSheet extends ItemSheet {
      * @param ability
      */
     async abilityUse(ability) {
-        await ability.abilityToChat()
-        const cooldown = ability.system.cooldown;
-        if ( !(cooldown.max && cooldown.max > 0) ) return;
-        return ability.update({
-            "system.cooldown.remaining": cooldown.max
-        })
+        return await ability.abilityUse();
     }
 
     /**
