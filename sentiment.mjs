@@ -29,7 +29,7 @@ import {
     AttributeStatusStrings
 } from "./enums.mjs"
 
-import tryCreateCharacterMacro from "./macro.mjs"
+import tryCreateMacro from "./macro.mjs"
 
 import * as Chat from "./chat.mjs";
 
@@ -99,7 +99,18 @@ Hooks.once("init", function () {
     ]);
 });
 
-Hooks.on("hotbarDrop", (bar, data, slot) => tryCreateCharacterMacro(data, slot));
+Hooks.on("hotbarDrop", (bar, data, slot) => tryCreateMacro(data, slot));
+
+Hooks.on("renderHotbar", (bar, html) => {
+    const root = html instanceof HTMLElement ? html : html[0]; // jquery...
+    root.querySelectorAll(".macro[data-macro-id]").forEach(slot => {
+        const macro = game.macros.get(slot.dataset.macroId);
+        const macroClass = macro?.getFlag("sentiment", "macroClass");
+        if (macroClass) {
+            slot.classList.add(`${macroClass}`);
+        }
+    });
+});
 
 // chat functionality
 Hooks.on("renderChatLog", (app, html, data) => Chat.addChatListeners(html));

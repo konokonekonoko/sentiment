@@ -407,3 +407,20 @@
 	font-size: 1.2em;
 	font-weight: bold;
 }
+
+
+#hotbar .macro {
+  position: relative;
+}
+
+#hotbar .macro.AbilityMacro::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: #0051ff;
+  z-index: 1;
+  pointer-events: none;
+}

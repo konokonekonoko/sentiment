@@ -66,6 +66,18 @@ export class SentimentActiveEffect extends ActiveEffect {
     }
 
     /**
+     * Use an ability.
+     */
+    async abilityUse() {
+        this.abilityToChat()
+        const cooldown = this.system.cooldown;
+        if ( !(cooldown.max && cooldown.max > 0) ) return;
+        return this.update({
+            "system.cooldown.remaining": cooldown.max
+        })
+    }
+
+    /**
      * Render an ability as a chat message.
      */
     async abilityToChat() {

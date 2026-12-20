@@ -29,4 +29,15 @@ export default class GiftAbilitySheet extends ActiveEffectConfig {
 
         return context;
     }
+
+    /**
+    * Toggle display of this sheet.
+    */
+    async toggleSheet() {
+        if (this.rendered) {
+            return await this.close();
+        } else {
+            return await this.render(true);
+        }
+    }
 }

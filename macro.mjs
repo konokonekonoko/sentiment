@@ -1,23 +1,25 @@
 /**
- * Create a macro to invoke a character function from data dropped in a macro bar slot.
+ * Create a macro to invoke a function from data dropped in a macro bar slot.
  * @param data
  * @param slot
  */
-export default async function tryCreateCharacterMacro(data, slot) {
-    if (!data.actorId || !data.function) {
+export default async function tryCreateMacro(data, slot) {
+    if (!data.uuid || !data.function) {
         return;
     }
 
-    const argsLiteral = data.argsLiteral ?? "";
-    
-    const command =
-`const actor = game.actors.get("${data.actorId}");
-actor.${data.function}(${argsLiteral});`
+    data.argsLiteral ??= "";
+
+    const command = `const object = await fromUuid("${data.uuid}");
+object.${data.function}(${data.argsLiteral});`;
 
     const macro = await Macro.create({
+        // only add img when we provide it to not override the defaults
+        ...(data?.img ? { img: data.img } : {}),
         name: data.macroName,
         type: "script",
-        command: command
+        command: command,
+        flags: { sentiment: { macroClass: data.macroType } },
     });
 
     game.user.assignHotbarMacro(macro, slot);

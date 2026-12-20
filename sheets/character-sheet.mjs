@@ -229,8 +229,9 @@ export default class CharacterSheet extends ActorSheet {
             button.setAttribute("draggable", true);
             button.addEventListener("dragstart", event => {
                 let dragData = {
+                    type: "ActorMacro",
                     macroName: this.object.name + ": " + button.title,
-                    actorId: this.object._id,
+                    uuid: this.object.uuid,
                     function: functionName
                 };
                 event.dataTransfer.setData('text/plain', JSON.stringify(dragData));
@@ -249,8 +250,9 @@ export default class CharacterSheet extends ActorSheet {
             element.addEventListener("dragstart", event => {
                 const customRoll = JSON.parse(event.target.dataset["customRoll"]);
                 let dragData = {
+                    type: "ActorMacro",
                     macroName: this.object.name + ": " + customRoll.name,
-                    actorId: this.object._id,
+                    uuid: this.object.uuid,
                     function: "executeCustomRoll",
                     argsLiteral: `{ customRollId: "${customRoll._id}" }`
                 };
@@ -446,14 +448,29 @@ export default class CharacterSheet extends ActorSheet {
     /** @inheritdoc */
     _onDragStart(event) {
         super._onDragStart(event);
-
+    
         const draggedGiftHtml = event.target.closest(".gift");
         if (draggedGiftHtml === null) {
             return;
         }
-
+    
         const itemId = draggedGiftHtml.dataset["itemId"];
-        event.dataTransfer.setData("gift", JSON.stringify({ giftId: itemId }));
+        const item = this.actor.items.get(itemId);
+    
+        let baseData = {};
+        try {
+            baseData = JSON.parse(event.dataTransfer.getData("text/plain") || "{}");
+        } catch (err) { }
+    
+        event.dataTransfer.setData("text/plain", JSON.stringify({
+            ...baseData,
+            droppedId: itemId,
+            macroType: "GiftMacro",
+            uuid: item.uuid,
+            macroName: item?.name,
+            img: item?.img,
+            function: "sheet?.toggleSheet"
+        }));
     }
 
     /** @inheritdoc */
@@ -462,8 +479,8 @@ export default class CharacterSheet extends ActorSheet {
 
         let droppedGiftId;
         try {
-            const data = JSON.parse(event.dataTransfer.getData("gift"));
-            droppedGiftId = data.giftId;
+            const data = JSON.parse(event.dataTransfer.getData("text/plain"));
+            droppedGiftId = data.droppedId;
         } catch (err) { }
 
         if (!giftListContainerHtml || !droppedGiftId) {
