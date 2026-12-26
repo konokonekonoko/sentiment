@@ -285,7 +285,7 @@ export class Character extends Actor {
             totalStrategy: this.#totalAllAttributeRollsAndModifiers,
         }
         
-        await this.#releaseAttributesFromLockout();
+        await this.#releaseLockedAndExhaustedAttributes();
         const rollToDyeTotal = await this.#rollToDyeImpl({
             options: rollToDyeOptions,
             additionalDiceFormula,
@@ -341,7 +341,7 @@ export class Character extends Actor {
         await this.#renderAttributeDice(options.rollTitle, attributeDice, additionalDice);
 
         const availableAttributeDice = attributeDice.filter((attributeDie) => attributeDie.attribute.system.status == AttributeStatus.Normal);
-        this.#releaseAttributesFromLockout();
+        this.#releaseLockedAttributes();
 
         const chosenAttributeDie = availableAttributeDice.length > 0 ? await this.#renderChooseSwingDialog(options.rollTitle, availableAttributeDice) : null;
         if (chosenAttributeDie != null) {
@@ -427,15 +427,34 @@ export class Character extends Actor {
     }
 
     /**
-    * Restore all locked-out attributes to normal status.
+    * Restore all locked attributes to normal status.
     * @private
     */
-    async #releaseAttributesFromLockout() {
+    async #releaseLockedAttributes() {
+        await this.#releaseAttributes([
+            AttributeStatus.LockedOut
+        ]);
+    }
+
+    /**
+    * Restore all locked and exhausted attributes to normal status.
+    * @private
+    */
+    async #releaseLockedAndExhaustedAttributes() {
+        await this.#releaseAttributes([
+            AttributeStatus.LockedOut,
+            AttributeStatus.Exhausted
+        ]);
+    }
+
+    /**
+    * Restore all attributes of a given status to normal status.
+    * @private
+    * @param statuses
+    */
+    async #releaseAttributes(statuses) {
         const lockedOutAttributes = this.getAttributes()
-            .filter((attribute) => [
-                AttributeStatus.LockedOut,
-                AttributeStatus.Exhausted
-            ].includes(attribute.system.status));
+            .filter((attribute) => statuses.includes(attribute.system.status));
         if (lockedOutAttributes.length === 0) return;
         await Promise.all(
             lockedOutAttributes.map((lockedOutAttribute) =>
