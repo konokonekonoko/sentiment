@@ -3,10 +3,33 @@ export class SentimentEnricher {
         console.log("Sentiment Enricher Registered");
     }
 
+    /** [assembledPatterns, sortedPrePostProcessors], or null until first built */
+    #patternCache = null;
+    /** enrich() calls currently inside TextEditor.enrichHTML */
+    #activeEnrichCount = 0;
+    /** the enricher set currently pushed into CONFIG.TextEditor.enrichers */
+    #pushedEnrichers = null;
+
+    /**
+     * Rebuild the pattern cache on the next enrich() call.
+     */
+    invalidatePatterns() {
+        this.#patternCache = null;
+    }
+
     #generatePatterns() {
-        // Gather pattern lists from environment variable rather than the import.
-        // This should allow modules to add their own Pattern Lists to be processed
-        // simply by extending this variable.
+        this.#patternCache ??= this.#buildPatterns();
+        return this.#patternCache;
+    }
+
+    /**
+     * Gather pattern lists from environment variable rather than the import.
+     * This should allow modules to add their own Pattern Lists to be processed
+     * simply by extending this variable. Modules should register in their init hook.
+     * @return {[assembledPatterns, sortedPrePostProcessors]}
+     * @memberof SentimentEnricher
+     */
+    #buildPatterns() {
         const patternLists = CONFIG.Sentiment.EnricherConfigs;
 
         const patterns = new Set();
@@ -38,8 +61,7 @@ export class SentimentEnricher {
         }
 
         // sort patterns by priority.
-        // this is probably expensive, but since we're only running it once for every
-        // text thanks to the hash check in `this.enrich`, it should be fine.
+        // this only runs once, the result is cached until invalidatePatterns().
         const sortedPatterns = this.#sortByPriority([...patterns]);
         const sortedPrePostProcessors = this.#sortByPriority([...prePostProcessors]);
 
@@ -54,40 +76,54 @@ export class SentimentEnricher {
     async enrich(text, uuid = "", textEditorOptions = {}) {
         if (!text) return text;
 
-        // check if text has already been enriched before.
-        // texts per uuid to minimize hash collisions.
-        const hash = uuid + ":" + this.fnv1a52fast(text);
-        window.SentimentEnrichedTexts ??= {}; // ensure hash cache exists
-        if (window.SentimentEnrichedTexts.hasOwnProperty(hash))
-            return window.SentimentEnrichedTexts[hash];
-
         const re = new RegExp(/^\s*$/gi);
         if (re.test(text)) return text; // don't enrich empty text
 
         const [enricherConfig, specialRules] = this.#generatePatterns();
 
+        // cacheKey allows processors to invalidate cache on changes.
+        const extraKey = specialRules
+            .map(([, options]) => options.cacheKey?.({ uuid, textEditorOptions }) ?? "")
+            .join("|");
+
+        // check if text has already been enriched before.
+        // texts per uuid to minimize hash collisions.
+        const hash = uuid + ":" + this.fnv1a52fast(text + "|" + extraKey);
+        window.SentimentEnrichedTexts ??= {}; // ensure hash cache exists
+        if (window.SentimentEnrichedTexts.hasOwnProperty(hash))
+            return window.SentimentEnrichedTexts[hash];
+
         // pre-process special rules
         let preProcessOutput
         if (specialRules.length) {
-            preProcessOutput = this.#preProcessSpecialRules(text, specialRules);
+            preProcessOutput = this.#preProcessSpecialRules(text, specialRules, uuid, textEditorOptions);
             text = preProcessOutput.text;
         }
 
-        CONFIG.TextEditor.enrichers.push(...enricherConfig);
-        let enrichedText = await TextEditor.enrichHTML(
-            text,
-            textEditorOptions
-        );
+        // The enricher set is shared between calls. Push it only for the first running
+        // call, and remove it once the last running call is done.
+        if (this.#activeEnrichCount++ === 0) {
+            this.#pushedEnrichers = enricherConfig;
+            CONFIG.TextEditor.enrichers.push(...enricherConfig);
+        }
+        let enrichedText;
+        try {
+            enrichedText = await TextEditor.enrichHTML(text, textEditorOptions);
+        } finally {
+            // restore previous enricher state
+            if (--this.#activeEnrichCount === 0) {
+                const pushed = this.#pushedEnrichers;
+                CONFIG.TextEditor.enrichers = CONFIG.TextEditor.enrichers.filter(e => !pushed.has(e));
+                this.#pushedEnrichers = null;
+            }
+        }
 
         // post-process special rules
         let postProcessedOutput
         if (specialRules.length) {
-            postProcessedOutput = this.#postProcessSpecialRules(enrichedText, specialRules, preProcessOutput);
+            postProcessedOutput = this.#postProcessSpecialRules(enrichedText, specialRules, preProcessOutput, uuid, textEditorOptions);
             enrichedText = postProcessedOutput.text;
         }
-
-        // restore previous enricher state
-        CONFIG.TextEditor.enrichers = CONFIG.TextEditor.enrichers.filter(e => !enricherConfig.has(e));
 
         // add enriched text and hash to cache
         window.SentimentEnrichedTexts[hash] = enrichedText;
@@ -196,7 +232,7 @@ export class SentimentEnricher {
         return string;
     }
 
-    #preProcessSpecialRules(text, specialRules) {
+    #preProcessSpecialRules(text, specialRules, uuid, textEditorOptions) {
         const preProcessOutput = { text }
 
         // process preprocess options defined in options object
@@ -206,16 +242,18 @@ export class SentimentEnricher {
                 options.preProcess({
                     text: preProcessOutput.text,
                     pattern,
-                    options
+                    options,
+                    uuid,
+                    textEditorOptions
                 })
             )
         }
         return preProcessOutput;
     }
 
-    #postProcessSpecialRules(text, specialRules, preProcessOutput) {
+    #postProcessSpecialRules(text, specialRules, preProcessOutput, uuid, textEditorOptions) {
         const postProcessOutput = { text, preProcessOutput }
-        // process preprocess options defined in options object
+        // process postprocess options defined in options object
         for (const [pattern, options] of specialRules) {
             if (!options.hasOwnProperty("postProcess")) continue;
             foundry.utils.mergeObject(postProcessOutput,
@@ -223,7 +261,9 @@ export class SentimentEnricher {
                     text: postProcessOutput.text,
                     pattern,
                     options,
-                    preProcessOutput
+                    preProcessOutput,
+                    uuid,
+                    textEditorOptions
                 })
             )
         }
